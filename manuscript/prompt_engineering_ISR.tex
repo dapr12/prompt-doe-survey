@@ -144,7 +144,8 @@ the observed response. And the entire apparatus of design of experiments (DoE) -
 factorial designs, fractional factorials, response surface methods, variance decomposition,
 interaction estimation --- is directly applicable.
 
-This connection is not merely metaphorical. It is technically exact, and recognising it
+This connection is not merely metaphorical; it is formally equivalent at the
+design level, and recognising it
 has practical consequences: it tells the researcher how to allocate prompt instances
 efficiently, how to estimate the contribution of each demographic factor to response
 variability, how to detect and interpret interaction effects between factors, how to
@@ -1072,15 +1073,17 @@ by distance from 0.140 (less than one hour; 95\% CI: 0.093, 0.187) to 0.123 (mor
 than one hour; 95\% CI: 0.078, 0.169), yielding a raw main effect of distance of
 $\hat{A}_{\text{distance}} = -0.016$. Adding the ethnic group $\times$ distance
 interaction to the Topic~1 model yields $F_{5,79} = 0.218$ ($p = 0.954$), indicating
-no evidence of interaction at this sample size. The low ICC and the resulting low
-design-driven power are the likely explanation: with $\hat{\rho} = 0.042$, the
-design is substantially underpowered for detecting interaction effects of the
-magnitude present in these data. Figure~\ref{fig:power} illustrates this directly:
-the power curve for the split-plot model shows that even at $N = 100$ configurations
-with $r = 3$ replicates, an effect size well above 0.5 is required to achieve 80\%
-power --- a consequence of the low ICC that should inform the planning of future
-prompt experiments on topics where genuine demographic variation is expected to
-be modest.
+no evidence of interaction at this sample size. This null result is itself a
+substantive finding: it demonstrates that \emph{naive prompt experiments are
+underpowered in the low-ICC regime}. With $\hat{\rho} = 0.042$, the design
+cannot reliably detect interactions of any plausible magnitude, and even large
+main effects require far more replicates than researchers typically deploy.
+This example should serve as a calibration benchmark for anyone planning a
+prompt experiment: the absence of significant effects here is not evidence that
+demographic factors do not shape LLM discourse, but evidence that the design
+was insufficiently powered to detect them. Figure~\ref{fig:power} makes this
+explicit: even at $N = 100$ configurations with $r = 3$ replicates, an effect
+size well above 0.5 is required to achieve 80\% power under $\hat{\rho} = 0.042$.
 
 \paragraph{Design adequacy.}
 The D-efficiency of the D-optimal 100-run design (21.30\%) exceeds that of an
@@ -1249,7 +1252,10 @@ real LLM studies. Instead, we propose a standardised robustness protocol
 that researchers should apply before drawing conclusions from any prompt
 experiment. Table~\ref{tab:robust} specifies the four checks, the recommended
 procedure for each, and a minimum acceptable Kendall $\tau$ threshold for
-effect ranking stability. Reporting this protocol alongside results --- even
+effect ranking stability. The thresholds $\tau \geq 0.80$ and $\tau \geq 0.85$
+follow common practice in rank stability and robustness analysis, where
+$\tau \geq 0.80$ is typically interpreted as strong agreement between rankings
+\citep{Kendall.1938}. Reporting this protocol alongside results --- even
 when all checks pass --- constitutes a credibility profile that journals and
 reviewers can evaluate consistently.
 
