@@ -1,0 +1,27 @@
+cff-version: 1.2.0
+message: "If you use this code or framework, please cite as below."
+authors:
+  - family-names: "Pérez Ruiz"
+    given-names: "Diego Andrés"
+    orcid: "https://orcid.org/0000-0002-9969-6065"
+    affiliation: "Department of Social Statistics, University of Manchester"
+    email: "diego.perezruiz@manchester.ac.uk"
+title: "Prompt Engineering as Experimental Design: A Statistical Framework
+        for Generative AI-Based Survey Research"
+version: 1.0.0
+date-released: 2026
+journal: "International Statistical Review"
+status: "under review"
+repository-code: "https://github.com/dapr12/prompt-doe-survey"
+license: MIT
+keywords:
+  - prompt engineering
+  - design of experiments
+  - large language models
+  - survey methodology
+  - generative AI
+  - factorial design
+  - split-plot model
+  - variance decomposition
+  - information quality
+  - text analytics

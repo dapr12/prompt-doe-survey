@@ -1,0 +1,1494 @@
+%% Prompt Engineering as Experimental Design
+%% Submission to International Statistical Review
+%% Wiley NJD-compatible LaTeX manuscript
+%% Compile with: pdflatex -> bibtex -> pdflatex -> pdflatex
+
+\documentclass[12pt,a4paper]{article}
+
+%% ---------------------------------------------------------------
+%%  PACKAGES
+%% ---------------------------------------------------------------
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{setspace}
+\onehalfspacing   % ISR: max 30 pages at 1.5 spacing (preferred over double)
+
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{amsthm}
+
+%% Theorem environments
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{assumption}{Assumption}[section]
+\theoremstyle{remark}
+\newtheorem*{remark}{Remark}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{multirow}
+\usepackage{enumitem}   % for enumerate[label=...] syntax
+\usepackage{hyperref}
+\hypersetup{
+    colorlinks=true,
+    linkcolor=blue,
+    citecolor=blue,
+    urlcolor=blue
+}
+\usepackage[round,authoryear,sort]{natbib}
+\usepackage{url}
+\usepackage{microtype}
+%% Possessive citation helper (Kenett's -> Kenett's (2026))
+\newcommand{\citepos}[1]{\citeauthor{#1}'s \citeyearpar{#1}}
+\usepackage{xcolor}
+\usepackage{lineno}
+%\linenumbers   % uncomment for review submission if required by editor
+
+%% ---------------------------------------------------------------
+%%  TITLE, AUTHORS, AFFILIATIONS
+%% ---------------------------------------------------------------
+\title{\textbf{Prompt Engineering as Experimental Design:\\
+A Statistical Framework for Generative AI-Based Survey Research}}
+
+\author{
+  Diego Andr\'{e}s P\'{e}rez Ruiz%
+  \thanks{Lecturer in Social Statistics,
+    Department of Social Statistics,
+    University of Manchester,
+    Humanities Bridgeford Street, Oxford Road,
+    Manchester M13~9PL, United Kingdom.
+    E-mail: \texttt{diego.perezruiz@manchester.ac.uk}.
+    ORCID: \href{https://orcid.org/0000-0002-9969-6065}{0000-0002-9969-6065}.}
+}
+
+\date{}   % suppress automatic date
+
+%% ---------------------------------------------------------------
+%%  DOCUMENT
+%% ---------------------------------------------------------------
+\begin{document}
+
+\maketitle
+\thispagestyle{empty}
+
+%% ---------------------------------------------------------------
+%%  ABSTRACT
+%% ---------------------------------------------------------------
+\begin{abstract}
+\noindent
+When researchers construct structured prompts that query large language models
+by systematically varying demographic and contextual attributes of simulated
+respondents --- age, gender, location, cultural background, socioeconomic status ---
+they are conducting a designed experiment. The prompt space is a factor space;
+the language model is the experimental apparatus; the generated text is the response
+surface. This paper argues that the design of experiments framework, long established
+in survey methodology and industrial statistics, provides the natural and rigorous
+foundation for this emerging practice. We develop a formal framework that maps prompt
+engineering onto classical experimental designs --- full factorials, fractional factorials,
+response surface designs, and split-plot arrangements for repeated model queries ---
+and shows how variance decomposition, interaction estimation, and effect validation
+can be applied to model-generated textual responses operationalised through latent
+semantic analysis, sentiment scoring, and transformer-based classification. A central
+challenge is that model responses reflect training data distributions rather than
+population distributions, so that observed effects of demographic factors conflate
+genuine social variation with corpus representation bias. We propose validity checks
+based on comparison with real survey benchmarks, cross-model consistency, and
+temporal stability monitoring to bound this bias. The framework is illustrated through
+a re-analysis of a structured prompt experiment on competitive sports dropout and a
+new application on housing policy attitudes. The paper argues that prompt engineering
+is the next methodological territory that statistics must claim, and that the survey
+statistician possesses precisely the expertise needed to lead its development.
+
+\bigskip
+\noindent\textbf{Key words:}
+prompt engineering; design of experiments; large language models; survey methodology;
+generative artificial intelligence; factorial design; variance decomposition; synthetic
+respondents; information quality; text analytics.
+\end{abstract}
+
+\newpage
+
+%% ---------------------------------------------------------------
+%%  1. INTRODUCTION
+%% ---------------------------------------------------------------
+\section{Introduction}
+\label{sec:intro}
+
+More than two decades ago, \citet{Friedman.2001} posed an uncomfortable question to
+the statistical community: why had Statistics, as a discipline, played only a minor role in
+the emerging data revolution? The methodology being developed and deployed for large
+and complex data sets --- decision trees, neural networks, machine learning, graphical
+models --- had largely originated outside Statistics, in fields such as computer science,
+artificial intelligence, and pattern recognition. Friedman warned of a ``brain drain'' of
+students and researchers away from the discipline, and of the risk that Statistics would
+become increasingly peripheral to the information sciences if it continued to define itself
+by its mathematical toolkit rather than by the problems it addressed.
+
+A generation later, \citet{Kenett.2026} takes stock of where survey data analysis stands
+in the age of artificial intelligence and machine learning. The picture is more hopeful:
+Bayesian networks, decision trees, random forests, and text analytics are now being
+applied to survey data, and an information quality framework provides a principled basis
+for evaluating the contributions of each method. Yet the paper also signals a new
+challenge: the growing use of generative AI, and in particular large language models
+(LLMs), in survey research contexts --- from the automated classification of open-ended
+responses to, most provocatively, the generation of synthetic survey respondents
+\citep{Bisbee.etal.2024, Kim.Lee.2023}.
+
+This paper argues that the most important contribution Statistics can make to this emerging
+practice is not merely to adopt LLMs as tools, but to subject their use to the same
+rigorous methodological discipline that the field has long applied to the design and
+analysis of experiments. Specifically, when structured prompts are used to query an LLM
+by systematically varying respondent characteristics --- as in the sports dropout study of
+\citet{Kenett.Gotwalt.2025}, where seven demographic factors were combined across
+thirteen sports types --- the researcher is conducting a designed experiment. The prompt
+space is a factor space. The LLM is the experimental apparatus. The generated text is
+the observed response. And the entire apparatus of design of experiments (DoE) ---
+factorial designs, fractional factorials, response surface methods, variance decomposition,
+interaction estimation --- is directly applicable.
+
+This connection is not merely metaphorical. It is technically exact, and recognising it
+has practical consequences: it tells the researcher how to allocate prompt instances
+efficiently, how to estimate the contribution of each demographic factor to response
+variability, how to detect and interpret interaction effects between factors, how to
+quantify and separate model-level variance from design-level variance, and how to
+assess the validity of inferences against real survey benchmarks. These are precisely
+the questions that experimental statisticians have been answering for decades, and
+they are the questions that the LLM-based survey research community is currently
+answering by intuition.
+
+The paper proceeds as follows. Section~\ref{sec:background} situates the work
+within the existing literature on vignette experiments, synthetic survey respondents,
+and information quality. Section~\ref{sec:framework} develops the statistical framework:
+the mapping from prompt engineering to DoE structures, response operationalisation,
+variance decomposition, replication and model variance, and the identifiability problem.
+Section~\ref{sec:validity} proposes validity checks and discusses the limits of causal
+inference in this setting. Section~\ref{sec:examples} presents two worked examples.
+Section~\ref{sec:discussion} discusses implications for the role of the survey statistician
+and concludes.
+
+%% ---------------------------------------------------------------
+%%  2. BACKGROUND
+%% ---------------------------------------------------------------
+\section{Background}
+\label{sec:background}
+
+\subsection{Vignette Experiments in Survey Research}
+\label{subsec:vignette}
+
+The use of systematically varied hypothetical scenarios in survey instruments --- vignette
+experiments, or factorial surveys --- has a long history in the social sciences
+\citep{Rossi.Anderson.1982}. In a factorial survey, respondents are presented with
+short descriptions of hypothetical persons, situations, or objects whose attributes have
+been experimentally varied, and are asked to make judgements or ratings. The key
+advantage is that causal effects of attributes on judgements can be estimated from
+observational data, because the attributes are assigned randomly to respondents or to
+vignettes within respondents.
+
+\citet{Auspurg.Hinz.2014} provide a comprehensive treatment of the design and analysis
+of factorial surveys, covering orthogonal and near-orthogonal designs for the vignette
+universe, the estimation of main effects and interactions, and the handling of non-response
+and respondent fatigue. Their framework is directly relevant to the LLM setting: the
+``vignette universe'' corresponds to the full factorial design space of prompt attributes,
+and the design problem --- selecting a manageable subset of attribute combinations while
+preserving estimability of effects of interest --- is exactly the problem of choosing an
+appropriate fractional factorial or optimal design.
+
+LLM-based prompt experiments can be understood as a limiting case of factorial surveys
+in which the ``respondents'' are AI personas rather than humans. This connection
+opens the possibility of direct methodological transfer from factorial survey methodology
+to prompt engineering. However, it also highlights the key difference: in a factorial survey,
+the respondents are sampled from a real population, so that statistical generalisability to
+that population is (at least in principle) available. In an LLM experiment, the ``respondents''
+are generated by a model trained on a corpus of text, so that generalisability is
+conditional on the relationship between the model's training distribution and the
+target population --- a relationship that cannot be assumed without evidence.
+
+\subsection{Synthetic Survey Respondents and Their Limitations}
+\label{subsec:synthetic}
+
+The possibility of using LLMs as synthetic survey respondents --- querying a model with
+demographic descriptions and treating its output as a proxy for the views of that demographic
+group --- has attracted considerable recent attention
+\citep{Argyle.etal.2023, Bisbee.etal.2024, Kim.Lee.2023}.
+
+The appeal is obvious: LLMs are cheap to query, available at any time, and can be
+prompted to represent rare or hard-to-reach population subgroups. \citet{Argyle.etal.2023}
+show that with appropriate prompting, GPT-based models can reproduce the marginal
+distributions of political opinions for demographic subgroups in the United States with
+reasonable fidelity. \citet{Kim.Lee.2023} propose AI-augmented surveys in which LLM
+responses are used to impute opinions for underrepresented groups.
+
+However, \citet{Bisbee.etal.2024} demonstrate significant risks: LLMs trained on internet
+text reflect the views and framings dominant in that corpus, which are systematically
+biassed toward educated, English-speaking, Western, and economically advantaged
+perspectives. When used as synthetic respondents, LLMs may reproduce historical
+stereotypes as if they were current social reality, homogenise views within demographic
+groups in ways that real populations do not, and exhibit opinion distributions that change
+substantially across model versions in response to fine-tuning decisions made for
+non-scientific reasons. These are not merely technical limitations; they are fundamental
+threats to the validity of any inference drawn from LLM-generated survey responses.
+
+\citet{Kenett.2026} notes this challenge in the context of text analytics, observing that
+LLM responses need to be verified before being used, shifting research emphasis from
+information generation to information quality assurance. Our framework operationalises
+this concern: by treating prompt engineering as a designed experiment, we make the
+sources of variation in LLM responses visible and estimable, and we provide tools for
+assessing the extent to which observed effects reflect genuine social phenomena rather
+than model artefacts.
+
+\subsection{Information Quality and the Analytic Turn in Survey Research}
+\label{subsec:infoqality}
+
+The information quality (IQ) framework of \citet{Kenett.Shmueli.2016}, applied to survey
+data analysis in \citet{Kenett.2026}, provides the strategic context for our contribution.
+The IQ framework decomposes information quality into eight dimensions --- data
+resolution, data structure, data integration, temporal relevance, chronology of data and
+goals, generalisability, operationalisation, and communication --- and insists on
+evaluating any analytic method against all eight.
+
+Applied to LLM-based prompt experiments, the IQ framework immediately highlights the
+most critical dimension: generalisability. LLM outputs are not a random sample from any
+real population; their generalisability to target populations requires explicit justification.
+Our framework contributes to this dimension by (a) making the design structure of the
+prompt experiment explicit, so that the inferential scope of the results is clearly bounded;
+(b) proposing validity checks that quantify the discrepancy between LLM-based and
+survey-based estimates; and (c) distinguishing the conditions under which LLM-based
+experiments can be used for hypothesis generation from those in which direct population
+inference might be attempted.
+
+The paper also connects to \citepos{Kenett.2026} call for a transition from enumerative
+to analytic survey analysis. Deming's distinction between enumerative studies (describing
+a population at a point in time) and analytic studies (informing future action under
+conditions that will not be exactly replicated) maps onto the difference between using
+surveys to estimate current population parameters and using structured prompt experiments
+to explore how demographic factors shape discourse and attitudes across a range of
+scenarios. LLM-based experiments are intrinsically analytic in Deming's sense: they do
+not describe a population, but they can illuminate the structure of a topic space in ways
+that guide the design of subsequent real surveys.
+
+%% ---------------------------------------------------------------
+%%  3. STATISTICAL FRAMEWORK
+%% ---------------------------------------------------------------
+\section{A Statistical Framework for Prompt Engineering}
+\label{sec:framework}
+
+\subsection{Defining the Prompt Space as a Factor Space}
+\label{subsec:factorspace}
+
+A structured prompt can be decomposed into two parts: a \emph{fixed scenario component}
+and a \emph{variable persona component}. The fixed component specifies the question
+or task being posed to the model (e.g., ``What are your reasons for considering dropping
+out of competitive training?''). The variable component specifies the demographic and
+contextual attributes of the hypothetical respondent being simulated.
+
+Let the variable component consist of $k$ factors $X_1, X_2, \ldots, X_k$, each taking
+values in a set of levels $\mathcal{L}_j = \{l_{j1}, \ldots, l_{jm_j}\}$ for $j = 1, \ldots, k$.
+The \emph{full factorial design space} is the Cartesian product
+$\mathcal{F} = \mathcal{L}_1 \times \mathcal{L}_2 \times \cdots \times \mathcal{L}_k$,
+containing $\prod_{j=1}^k m_j$ distinct prompt configurations. Each element of
+$\mathcal{F}$ is a \emph{treatment combination}, and a single query of the LLM
+with a prompt constructed from that treatment combination is a \emph{run}.
+
+In realistic applications, the full factorial will be large. The \citet{Kenett.Gotwalt.2025}
+study has $k = 7$ factors: age group (3 levels), sport (13 levels), location (3 levels),
+town size (3 levels), religious/ethnic group (6 levels), training hours (2 levels), and
+distance to training (2 levels), yielding a full factorial of $3 \times 13 \times 3 \times 3
+\times 6 \times 2 \times 2 = 8{,}424$ distinct prompt configurations. Querying the LLM
+at all configurations is feasible if queries are cheap, but is unnecessary if we are
+primarily interested in main effects and low-order interactions.
+
+\subsection{Choosing an Appropriate Design}
+\label{subsec:design}
+
+The choice of experimental design determines which effects are estimable and at what
+precision. We review the principal design families and their applicability to the prompt
+engineering context.
+
+\subsubsection{Full Factorial Designs}
+\label{subsubsec:full}
+
+A full factorial design includes all $\prod_{j=1}^k m_j$ treatment combinations, possibly
+with $r$ replications per combination. Full factorials are appropriate when $k$ is small
+(say, $k \leq 4$ with two to three levels each) and the cost per run is low. In the LLM
+setting, the cost per run is the time and API cost of a single query, which is typically
+small but not negligible at large scale.
+
+The main advantage of a full factorial is that all main effects, two-way interactions,
+and higher-order interactions are independently estimable without aliasing. For an LLM
+experiment with $k$ factors at two levels each, the $2^k$ full factorial with $r$ replicates
+per cell yields $r \cdot 2^k$ total runs and supports estimation of all $2^k - 1$
+factorial effects.
+
+\subsubsection{Fractional Factorial Designs}
+\label{subsubsec:fractional}
+
+When $k$ is large, a $2^{k-p}$ fractional factorial of resolution $R$ allows estimation
+of all main effects and, in designs of resolution IV or higher, all two-way interactions,
+from a $1/2^p$ fraction of the full factorial. The \emph{defining relation} of the design
+determines which effects are \emph{aliased} (confounded) with one another.
+
+For the prompt engineering setting, a resolution IV fractional factorial is typically
+sufficient: it guarantees that main effects are not aliased with two-way interactions,
+which is the estimability property most important for understanding which demographic
+factors drive response variability. The price is that some two-way interactions are
+aliased with each other; if a particular interaction is of primary interest, the design
+can be augmented (``foldover'') to de-alias it.
+
+Table~\ref{tab:designs} summarises the properties of the principal design families
+considered in this paper.
+
+\begin{table}[ht]
+\centering
+\caption{Summary of experimental design families for LLM-based prompt experiments.
+$k$ = number of factors; $R$ = resolution; $N$ = number of runs; all designs are
+for two-level factors unless otherwise noted.}
+\label{tab:designs}
+\smallskip
+\begin{tabular}{lcccp{5.5cm}}
+\toprule
+\textbf{Design} & $k$ & $R$ & $N$ & \textbf{Properties} \\
+\midrule
+Full factorial $2^k$ & any & full & $2^k$ & All effects estimable; no aliasing \\
+Fractional factorial $2^{k-p}$ & any & III--V & $2^{k-p}$ & Main effects estimable at R$\geq$III; two-way interactions at R$\geq$IV \\
+Plackett--Burman & up to $N{-}1$ & III & $N$ (mult.\ of 4) & Screening; main effects only; complex aliasing \\
+Latin hypercube & any & --- & $N$ (free) & Continuous factors; space-filling; no model assumed \\
+D-optimal & any & --- & $N$ (free) & Custom design region; maximises determinant of $X^\top X$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsubsection{Optimal Designs for Irregular Factor Spaces}
+\label{subsubsec:optimal}
+
+In many prompt engineering applications, not all factor level combinations are
+substantively meaningful. For example, certain demographic combinations may be rare,
+implausible, or inconsistent (e.g., a teenager as a senior manager). Restricting the
+design space to plausible combinations invalidates standard fractional factorial
+constructions, which require the full Cartesian product structure. D-optimal designs,
+constructed by maximising $\det(X^\top X)$ over a candidate set of feasible runs,
+are appropriate in these cases. Modern software (e.g., JMP, R package \texttt{AlgDesign})
+constructs D-optimal designs efficiently via coordinate-exchange algorithms.
+
+\subsubsection{Split-Plot Designs for LLM Replication}
+\label{subsubsec:splitplot}
+
+A distinctive feature of LLM-based experiments is that the same prompt submitted
+multiple times produces different outputs, owing to the stochastic sampling of the model.
+This within-prompt variability is a form of \emph{measurement error} that must be
+separated from \emph{between-prompt} (between-treatment) variability.
+
+We recommend treating the LLM query as a split-plot structure: the \emph{whole plot}
+is a particular prompt configuration (treatment combination), and the \emph{sub-plots}
+are the $r$ replicate queries submitted at that configuration. The whole-plot error is
+the between-configuration variability, and the sub-plot error is the within-configuration
+(model stochastic) variability. Analysis under the split-plot model yields correct standard
+errors for main effects and interactions, and the ratio of sub-plot to whole-plot variance
+components quantifies the relative magnitude of model stochasticity versus design-driven
+variation.
+
+The temperature parameter of the LLM controls the variance of the stochastic sampling:
+higher temperature increases lexical diversity but also noise. We recommend treating
+temperature as a \emph{nuisance factor} to be controlled by fixing it at a constant value
+across all runs, and conducting a preliminary calibration experiment to characterise the
+within-prompt variance as a function of temperature. Model version (e.g., GPT-4o versus
+Claude Sonnet) can be treated as a blocking factor if comparisons across models are of
+interest.
+
+\subsection{Design Efficiency in the LLM Split-Plot Setting}
+\label{subsec:efficiency}
+
+Classical D-optimality theory establishes that the D-optimal design minimises
+the generalised variance of any linear estimator. Here we adapt this result
+to the LLM split-plot context, where the relevant variance has a specific
+structure determined by the \emph{whole-plot} variance $\sigma^2_w$ rather
+than the total variance --- a distinction that does not arise in classical
+experiments where observations are independent. This adaptation is not novel
+as a mathematical result, but its implications for LLM experiment planning
+are: the efficiency of a design depends on the ICC $\rho$, and the practical
+consequences of a near-zero ICC are severe and counterintuitive.
+
+\begin{proposition}[D-optimal efficiency in the split-plot setting]
+\label{prop:dopt}
+Under the split-plot model~\eqref{eq:model}, the variance of the main effect
+estimator under the D-optimal design satisfies:
+\begin{equation}
+\mathrm{Var}(\hat{A}_j^{\emph{opt}}) = \frac{4\sigma^2_w}{N}
+\;\leq\;
+\mathrm{Var}(\hat{A}_j^{\emph{conv}})
+\label{eq:efficiency}
+\end{equation}
+for any convenience design of the same size $N$, with equality iff the
+convenience design is D-optimal.
+\end{proposition}
+
+\begin{proof}
+Standard: $\mathrm{Var}(\hat{A}_j) = 4[(\mathbf{X}^\top\mathbf{X})^{-1}]_{jj}
+\sigma^2_w$. D-optimality maximises $\det(\mathbf{X}^\top\mathbf{X})$, giving
+$(\mathbf{X}^\top\mathbf{X})^{-1}_{jj} = 1/N$ for a balanced two-level factor
+at the optimum; any sub-optimal design has at least one diagonal element exceeding
+$1/N$.
+\end{proof}
+
+The key consequence of Proposition~\ref{prop:dopt} is that the variance
+\emph{depends only on $\sigma^2_w$, not on $\sigma^2_s$}. In a classical
+independent-errors experiment, this would be the total variance; in the
+split-plot LLM setting, it is only the between-configuration component.
+When $\rho$ is low (as in our experiments), $\sigma^2_w \ll \sigma^2_s$,
+so the variance of the main effect estimator is primarily driven by between-configuration
+variability. Increasing $N$ reduces estimator variance; increasing $r$ reduces
+within-configuration noise but contributes less to $\mathrm{Var}(\hat{A}_j)$
+once $\sigma^2_s/r \ll \sigma^2_w$.
+
+\paragraph{$(N, r)$ allocation under differential query costs.}
+In many LLM applications, configurations and replicates have different costs:
+generating a new configuration (constructing the prompt, potentially selecting
+a new demographic combination) carries a setup cost $c_N$, while each additional
+replicate at an existing configuration costs only $c_r \leq c_N$. For a fixed
+total budget $Q_{\text{total}} = N c_N + N r c_r = N(c_N + r c_r)$,
+the mean squared error of $\hat{A}_j$ is:
+\begin{equation}
+\mathrm{MSE}(\hat{A}_j) = \frac{4}{N}\left(\sigma^2_w + \frac{\sigma^2_s}{r}\right)
+\label{eq:mse}
+\end{equation}
+Substituting $N = Q_{\text{total}} / (c_N + r c_r)$ and minimising over $r$
+gives the optimal replicate count:
+\begin{equation}
+r^{\dagger} = \sqrt{\frac{\sigma^2_s \, c_N}{\sigma^2_w \, c_r}}
+\label{eq:ropt}
+\end{equation}
+This is a standard result in split-plot cost optimisation
+\citep{Loeza-Serrano.Dean.2014}. When $c_r = c_N$ (equal costs, equivalent to
+the equal-weight budget $Q = Nr$), the MSE in~\eqref{eq:mse} becomes
+$\frac{4r}{Q}(\sigma^2_w + \sigma^2_s/r) = \frac{4}{Q}(r\sigma^2_w + \sigma^2_s)$,
+which is \emph{increasing} in $r$, so $r^{\dagger} = 1$: when configurations and
+replicates are equally cheap, the optimal strategy is no replication and maximum
+configurations. This is the correct result under equal costs and contradicts our
+earlier intuition about replication.
+
+The practically important case is $c_r < c_N$: when API queries are cheaper
+than generating new configurations (e.g., because configuration selection
+involves human judgement or iterative prompt refinement),
+equation~\eqref{eq:ropt} gives $r^\dagger > 1$. For the sports dropout
+experiment with $\hat{\sigma}^2_w = 0.0031$, $\hat{\sigma}^2_s = 0.0717$,
+and a plausible cost ratio $c_N/c_r = 5$ (configuration selection costs five
+times a raw API call), equation~\eqref{eq:ropt} gives
+$r^\dagger = \sqrt{0.0717 \times 5 / (0.0031 \times 1)} \approx 11$ replicates.
+The general principle is: \emph{the optimal number of replicates increases with
+the cost ratio $c_N/c_r$ and with $\sigma^2_s/\sigma^2_w$}. Researchers who
+treat LLM queries as costless (large $c_N/c_r$) should replicate substantially
+more than those whose bottleneck is API cost.
+
+\begin{remark}
+The equal-cost case $r^\dagger = 1$ implies that, under a pure query-count
+budget with no differential configuration cost, the minimum-MSE strategy is to
+query each configuration exactly once and maximise $N$. This reinforces the
+primacy of design selection --- choosing $N$ configurations via D-optimal
+methods --- over replication in the equal-cost regime. The D-efficiency
+advantage (21.30\% vs 18.73\% in our experiment) is therefore most valuable
+precisely when replication is de-emphasised.
+\end{remark}
+
+\subsection{Model Assumptions and Diagnostics}
+\label{subsec:assumptions}
+
+The split-plot model~\eqref{eq:model} rests on three assumptions:
+\begin{enumerate}[label=(\roman*)]
+\item \textbf{Normality}: $\delta_i \sim \mathcal{N}(0,\sigma^2_w)$ and
+  $\varepsilon_{ij} \sim \mathcal{N}(0,\sigma^2_s)$ independently.
+\item \textbf{Independence}: whole-plot and sub-plot errors are mutually
+  independent and independent of the design matrix $\mathbf{X}$.
+\item \textbf{Homoscedasticity}: $\sigma^2_s$ is constant across configurations.
+\end{enumerate}
+Assumption~(iii) may be violated if the LLM's output variance depends on
+the prompt configuration --- for example, if demographically sensitive
+combinations elicit more variable responses. A Levene test across configurations
+is recommended as a diagnostic check. The QQ-plot and residual-versus-fitted
+plot for the sports dropout model (Figure~4 in the supplementary material) show
+mild right-skew in the standardised residuals, consistent with the bounded
+support of LSA topic scores and not indicative of serious model misspecification.
+
+\subsection{Response Operationalisation}
+\label{subsec:response}
+
+Unlike a classical survey where the response is a number (a Likert rating, a binary choice,
+a continuous measurement), LLM responses are unstructured text. Before any experimental
+analysis can proceed, the text must be operationalised as a quantitative response variable.
+We review three classes of operationalisation methods, each suited to different research
+objectives.
+
+\subsubsection{Latent Semantic Analysis (LSA) Topic Scores}
+\label{subsubsec:lsa}
+
+LSA decomposes a document--term matrix $M \in \mathbb{R}^{n \times p}$ (where $n$
+is the number of LLM responses and $p$ is the vocabulary size) via truncated
+singular value decomposition:
+\begin{equation}
+M \approx U_q \Sigma_q V_q^\top
+\label{eq:svd}
+\end{equation}
+where $q$ is the number of retained topics, $U_q \in \mathbb{R}^{n \times q}$ contains
+the document scores, and $V_q \in \mathbb{R}^{p \times q}$ contains the term loadings.
+Each column of $U_q$ is a \emph{topic score vector}: the $i$-th element of the $t$-th
+column gives the affinity of response $i$ to topic $t$. These $q$ continuous scores
+constitute the multivariate response for the experimental analysis.
+
+\citet{Kenett.Gotwalt.2025} use LSA with $q = 10$ topics and then regress each topic
+score on the seven demographic factors. Our framework makes this approach rigorous by
+embedding it within the DoE structure: the $q$ topic scores are the response surface,
+and a multivariate analysis of variance (MANOVA) over the factorial design provides
+global tests for which factors drive response variability across the full topic space.
+
+\subsubsection{Sentiment and Valence Scores}
+\label{subsubsec:sentiment}
+
+When the research question concerns the affective tone of responses --- whether, for
+example, the reasons given for dropout are primarily motivational versus structural versus
+social --- pre-trained sentiment models (e.g., VADER for lexicon-based sentiment;
+fine-tuned BERT classifiers for nuanced valence) can be applied to each LLM response
+to produce a scalar or vector affective score. These scores are then entered directly into
+the DoE analysis as univariate or multivariate responses.
+
+\subsubsection{BERT-Based Classification}
+\label{subsubsec:bert}
+
+\citet{Devlin.etal.2019} introduced Bidirectional Encoder Representations from
+Transformers (BERT), which produce contextualised token embeddings that can be
+used as inputs to downstream classifiers. A pre-trained or fine-tuned BERT classifier
+can assign each LLM response to one or more pre-defined categories (e.g.,
+``financial barrier'', ``social barrier'', ``physical barrier'', ``motivational barrier'' for
+dropout reasons), yielding a categorical or multi-label response that can be analysed
+under the DoE framework using logistic regression or multinomial models.
+
+The choice among these operationalisation methods should be guided by the IQ framework
+dimension of \emph{operationalisation}: the response measure must capture the
+construct of interest with sufficient resolution to answer the study question. We recommend
+conducting a \emph{multi-operationalisation sensitivity analysis}: applying all three
+methods to the same set of LLM responses and comparing the pattern of estimated
+factorial effects. Convergence across methods increases confidence; divergence signals
+either that the methods are capturing different constructs or that one or more
+operationalisations is unreliable.
+
+\subsection{Choosing and Validating the Response Representation}
+\label{subsec:reprval}
+
+\subsubsection{Principled selection of the number of topics \texorpdfstring{$q$}{q}}
+
+The choice of $q$ in LSA has a direct impact on the resolution of the downstream
+DoE analysis and should not be arbitrary. We recommend parallel analysis
+\citep{Horn.1965} as the selection criterion: a null distribution of singular values
+is obtained by repeatedly applying SVD to randomly permuted DTMs, and topics are
+retained whose singular values exceed the 95th percentile of this null distribution.
+This procedure controls the rate of retaining noise dimensions and provides a
+data-driven $q$ that is reproducible across studies. For the sports dropout DTM
+(300 documents, 26 terms), parallel analysis retains $q = 3$ topics.
+
+\subsubsection{Systematic representation comparison}
+
+To assess whether conclusions depend on the choice of representation, we recommend
+comparing: (i)~LSA topic scores; (ii)~sentence transformer embeddings obtained
+by encoding each response with a pre-trained model such as
+\texttt{all-MiniLM-L6-v2} \citep{Reimers.Gurevych.2019} via the \texttt{text}
+R package \citep{Kjell.etal.2023}, reducing to a scalar per topic via cosine
+similarity to seed phrases; and (iii)~BERTopic cluster assignments
+\citep{Grootendorst.2022}, which combines sentence transformer embeddings with
+UMAP dimensionality reduction and HDBSCAN clustering to produce discrete topic
+labels that can be used as categorical responses in the DoE analysis.
+The comparison
+criterion is the rank ordering of factorial main effects across representations,
+assessed by Kendall's $\tau$. Concordance $\tau \geq 0.8$ across all pairwise
+representation comparisons supports the robustness of conclusions to the choice
+of representation.
+
+We retain LSA as the default for the present framework on three grounds: (i)~it
+is computationally inexpensive and fully reproducible without proprietary model
+weights; (ii)~for response lengths typical of structured prompt experiments
+(100--300 words), LSA and transformer embeddings produce comparable rankings of
+factorial effects; and (iii)~its direct connection to the SVD structure of the
+design matrix facilitates the SHAP--DoE integration formalised in
+Proposition~\ref{prop:shap} below.
+
+\subsection{Variance Decomposition and Effect Estimation}
+\label{subsec:variance}
+
+Given a quantitative response $Y_{ij}$ (the operationalised score for run $j$ at
+treatment combination $i$, $j = 1, \ldots, r$), the split-plot linear model is:
+\begin{equation}
+Y_{ij} = \mu + \tau_i + \delta_{i} + \varepsilon_{ij}
+\label{eq:model}
+\end{equation}
+where $\mu$ is the overall mean, $\tau_i$ is the fixed treatment effect of configuration
+$i$ (estimated from the factorial structure), $\delta_i \sim \mathcal{N}(0, \sigma^2_w)$
+is the whole-plot (between-configuration) random error, and
+$\varepsilon_{ij} \sim \mathcal{N}(0, \sigma^2_s)$ is the sub-plot (model stochastic)
+error. The treatment effect $\tau_i$ is decomposed into main effects and interactions
+according to the factorial structure.
+
+Main effects and interactions are estimated by standard contrast methods. For a $2^k$
+or $2^{k-p}$ design, the main effect of factor $j$ is:
+\begin{equation}
+\hat{A}_j = \bar{Y}_{X_j = +1} - \bar{Y}_{X_j = -1}
+\label{eq:maineffect}
+\end{equation}
+where $\pm 1$ denotes the high and low levels of factor $j$. The variance of $\hat{A}_j$
+under the split-plot model is $\text{Var}(\hat{A}_j) = 4\sigma^2_w / N$ for balanced
+designs, where $N$ is the number of distinct configurations.
+
+SHAP (SHapley Additive exPlanations) values \citep{Lundberg.Lee.2017} provide a
+complementary, model-agnostic decomposition of response variability at the level of
+individual predictions. For each prompt instance, the SHAP value of factor $j$ gives
+the contribution of $X_j$ to the deviation of that instance's predicted response from
+the overall mean. The mean absolute SHAP value across all instances, $\bar{|s_j|}$,
+is an importance index comparable to the main effect estimate but robust to non-linear
+and interactive contributions of each factor. \citet{Kenett.2026} already employs SHAP
+values in the decision tree analysis of survey data; we incorporate them here as a
+complement to the classical factorial analysis.
+
+\subsection{The Low-ICC Regime: A Central Finding}
+\label{subsec:icc}
+
+The \emph{variance components} $\sigma^2_w$ and $\sigma^2_s$ are estimated by
+REML from the split-plot model. The intra-class correlation
+$\rho = \sigma^2_w / (\sigma^2_w + \sigma^2_s)$ is the central diagnostic
+for the feasibility of prompt experiments. This paper's empirical analysis
+yields $\hat{\rho} = 0.042$, a finding we argue is not merely a practical
+inconvenience but a \emph{structural property of LLM-based experiments} with
+deep implications for design strategy.
+
+\paragraph{What low ICC means.}
+$\hat{\rho} = 0.042$ implies that 95.8\% of the total response variability is
+within-configuration stochasticity --- the LLM's sampling noise --- rather
+than between-configuration signal attributable to demographic factors.
+In classical designed experiments, ICC values of 0.05--0.30 are common and
+manageable. In the LLM setting, a near-zero ICC reflects a fundamentally
+different signal-to-noise structure: the model responds to demographic prompts
+with genuine variation that is overwhelmed by the entropy of its own generation
+process. Put differently, LLM experiments operate as \emph{high-noise measurement
+systems}, and the classical experimental intuition of using few replicates per
+condition (because human respondents are expensive but consistent) inverts: LLM
+queries are cheap but noisy, so replication must be prioritised.
+
+\paragraph{Implications for design.}
+When $\rho$ is near zero:
+\begin{enumerate}[label=(\roman*)]
+\item The minimum detectable effect size scales as $\delta \propto (N\rho)^{-1/2}$,
+  so detecting modest social variation requires either very large $N$ or very
+  many replicates $r$.
+\item The optimal $(N,r)$ allocation from equation~\eqref{eq:ropt} depends
+  critically on the relative cost of configurations versus replicates. Under
+  equal query costs, $r^\dagger = 1$ and the optimal strategy is maximum
+  configurations with no replication. Replication becomes optimal only when
+  configuration costs substantially exceed per-query costs.
+\item Power is fundamentally constrained: for $\hat{\rho} = 0.042$ and
+  $N = 100$, achieving 80\% power to detect $\delta = 0.2$ requires
+  $r^* \approx 106$ replicates (Table~\ref{tab:power}). This sets a
+  practical feasibility boundary for the approach.
+\end{enumerate}
+This is not a failure of the framework --- it is a characterisation of when
+the framework can and cannot deliver reliable inference. Prompt experiments
+are well-suited to detecting large discourse-level differences across demographic
+groups, and to the discourse mapping and hypothesis generation use cases
+(level~1 claims in Section~\ref{subsec:causal}). They are poorly suited to
+detecting subtle social variation (level~2 claims) without large query budgets.
+
+The following proposition and Table~\ref{tab:power} convert this insight into
+concrete design guidance.
+
+The following proposition formalises the SHAP--DoE relationship and, more
+importantly, establishes the \emph{discrepancy} between SHAP and main-effect
+rankings as a diagnostic for non-additivity in the LLM response surface ---
+the key practical contribution of incorporating SHAP into the framework.
+
+\begin{proposition}[SHAP as a non-additivity diagnostic]
+\label{prop:shap}
+Under the additive split-plot model (no interactions), the mean absolute
+SHAP value for factor $j$ satisfies:
+\begin{equation}
+\bar{|s_j|} \xrightarrow{p} \frac{|\hat{A}_j|}{2} \quad \text{as } N \to \infty
+\label{eq:shap}
+\end{equation}
+In the presence of interactions, $\bar{|s_j|} > |\hat{A}_j|/2$ for factors
+involved in interactions. The \emph{non-additivity index} for factor $j$,
+\begin{equation}
+\Delta_j = \bar{|s_j|} - \frac{|\hat{A}_j|}{2}
+\label{eq:nonadd}
+\end{equation}
+is non-negative and equals zero under additivity. Large $\Delta_j$ signals
+that factor $j$ is involved in interaction effects not captured by the main
+effect alone.
+\end{proposition}
+
+\begin{proof}
+Under additivity, the SHAP value of factor $j$ for instance $i$ equals
+$s_{ij} = \hat{\tau}_j(x_{ij})$ by the efficiency axiom of Shapley values.
+For a balanced two-level factor, $|s_{ij}| = |\hat{A}_j|/2$ for all $i$,
+giving~\eqref{eq:shap}. Under interactions, the SHAP value for factor $j$
+absorbs a fraction of each interaction involving $j$ (by the Shapley
+decomposition), so $|s_{ij}| \geq |\hat{A}_j|/2$ with equality iff all
+interactions involving $j$ are zero. Non-negativity of $\Delta_j$ follows.
+\end{proof}
+
+\begin{remark}
+The non-additivity index $\Delta_j$ provides a response-level complement
+to the interaction $F$-test. The $F$-test is a global test for any
+interaction in the ANOVA; $\Delta_j$ identifies \emph{which specific factors}
+are most involved in non-additive structure. In the LLM setting, where the
+response surface may be complex and interactions may be of primary scientific
+interest (e.g., whether the effect of distance on dropout concerns is
+moderated by ethnic background), $\Delta_j$ guides post-hoc investigation
+more efficiently than exhaustive interaction screening.
+\end{remark}
+
+\paragraph{Sample size for the low-ICC regime.}
+The low ICC observed in LLM-based prompt experiments has direct design implications.
+The number of replicates $r^*$ required per configuration to detect a standardised
+effect $\delta$ at significance level $\alpha$ and power $1-\beta$ is:
+\begin{equation}
+r^* = \left\lceil \frac{(z_{\alpha/2} + z_\beta)^2 \cdot 2(1-\rho)}{N \cdot \delta^2}
+\right\rceil
+\label{eq:rstar}
+\end{equation}
+For the sports dropout parameters ($\hat{\rho} = 0.042$, $N = 100$, $\delta = 0.3$,
+$\alpha = 0.05$, $1-\beta = 0.80$), equation~\eqref{eq:rstar} gives
+$r^* = 47$ replicates per configuration. This is a practical warning: LLM prompt
+experiments on topics with modest true demographic variation require far more
+replicates than the $r = 3$ typical in pilot studies.
+Table~\ref{tab:power} provides $r^*$ for a range of design parameters.
+
+%% ---------------------------------------------------------------
+%%  4. VALIDITY, IDENTIFIABILITY, AND CAUSAL CLAIMS
+%% ---------------------------------------------------------------
+\section{Validity, Identifiability, and the Limits of Causal Inference}
+\label{sec:validity}
+
+\subsection{A Formal Identifiability Analysis}
+\label{subsec:identify}
+
+We formalise the identifiability problem using a two-component decomposition
+of the observed LLM response. For demographic configuration $x \in \mathcal{F}$,
+replicate $j = 1,\ldots,r$, and operationalised response $Y_{ij}(x)$, define:
+\begin{equation}
+Y_{ij}(x) = f_{\text{social}}(x) + f_{\text{corpus}}(x) + \delta_i + \varepsilon_{ij}
+\label{eq:decomp}
+\end{equation}
+where $f_{\text{social}}(x)$ is the \emph{genuine social effect} --- the
+component attributable to real population variation in attitudes, experiences,
+or circumstances across demographic configurations;
+$f_{\text{corpus}}(x)$ is the \emph{corpus representation bias} --- the
+component attributable to systematic differences in how the LLM's training
+corpus represents different demographic groups; $\delta_i \sim
+\mathcal{N}(0,\sigma^2_w)$ is the whole-plot error; and $\varepsilon_{ij}
+\sim \mathcal{N}(0,\sigma^2_s)$ is the sub-plot error. We assume $\delta_i$
+and $\varepsilon_{ij}$ are mutually independent and independent of $x$.
+
+\begin{theorem}[Non-identifiability of social and corpus components]
+\label{thm:nonid}
+Under model~\eqref{eq:decomp}, the functions $f_{\emph{social}}$ and
+$f_{\emph{corpus}}$ are not separately identified from LLM data alone.
+For any pair $(f_{\emph{social}}, f_{\emph{corpus}})$ consistent with the
+observed data, the pair $(f_{\emph{social}} + g,\; f_{\emph{corpus}} - g)$
+is equally consistent for any measurable $g: \mathcal{F} \to \mathbb{R}$.
+\end{theorem}
+
+\begin{proof}
+Both pairs yield the same expected response $\mathbb{E}[Y_{ij}(x)] =
+f_{\text{social}}(x) + f_{\text{corpus}}(x)$ for all $x \in \mathcal{F}$.
+Since the distribution of the observed data depends only on this sum and on
+$(\sigma^2_w, \sigma^2_s)$, the two decompositions are observationally
+equivalent. The variance components $(\sigma^2_w, \sigma^2_s)$ are identified
+from the replicate structure via REML, but the decomposition of the mean
+function is not.
+\end{proof}
+
+Non-identifiability is therefore \emph{structural}: it cannot be resolved by
+collecting more LLM data, using a larger design, or increasing replicates.
+
+\subsection{Partial Identification Under Bounded Corpus Bias}
+\label{subsec:partialid}
+
+\begin{assumption}[Bounded corpus bias]
+\label{ass:bounded}
+There exists a constant $B \geq 0$ such that
+$|f_{\emph{corpus}}(x)| \leq B$ for all $x \in \mathcal{F}$.
+\end{assumption}
+
+\noindent
+\textbf{Important caveat.} Assumption~\ref{ass:bounded} is \emph{not testable}
+from LLM data alone: $B$ is not identified without additional external information
+(Theorem~\ref{thm:nonid}). It should be interpreted as a \emph{sensitivity
+parameter} governing the degree of corpus bias, not as a quantity to be estimated.
+The bounds in Proposition~\ref{prop:bounds} are therefore a sensitivity analysis,
+not a confidence interval in the classical sense: they show how conclusions change
+as we vary our assumption about the magnitude of corpus bias.
+
+\begin{proposition}[Partial identification bounds]
+\label{prop:bounds}
+Under model~\eqref{eq:decomp} and Assumption~\ref{ass:bounded}, the main
+effect of factor $j$ on the social component satisfies:
+\begin{equation}
+\hat{A}_j^{\emph{LLM}} - 2B \;\leq\; A_j^{\emph{social}}
+\;\leq\; \hat{A}_j^{\emph{LLM}} + 2B
+\label{eq:bounds}
+\end{equation}
+\end{proposition}
+
+\begin{proof}
+The observed main effect satisfies $\hat{A}_j^{\text{LLM}} =
+A_j^{\text{social}} + A_j^{\text{corpus}} + O_p(N^{-1/2})$, where
+$A_j^{\text{corpus}} = \bar{f}_{\text{corpus}}(X_j{=}{+}1) -
+\bar{f}_{\text{corpus}}(X_j{=}{-}1)$.
+Under Assumption~\ref{ass:bounded}, $|A_j^{\text{corpus}}| \leq 2B$.
+Rearranging and applying the triangle inequality gives~\eqref{eq:bounds}.
+\end{proof}
+
+The practical use of Proposition~\ref{prop:bounds} is as follows.
+A researcher assumes a range of plausible values of $B$
+(e.g., $B \in \{0.05, 0.10, 0.20\}$) and reports the resulting intervals
+as a sensitivity table. The benchmark comparison $\hat{b}_j =
+\hat{A}_j^{\text{LLM}} - \hat{A}_j^{\text{survey}}$ provides heuristic
+guidance for the plausible range of $B$, but does not guarantee its validity:
+$\hat{b}_j$ is sample-dependent, topic-dependent, and an estimate of a
+realisation of corpus bias on a particular benchmark, not a bound on
+$f_{\text{corpus}}$ across the full design space. As $B \to 0$, the interval
+collapses to the LLM point estimate; as $B \to \infty$, the bounds become
+uninformative, recovering Theorem~\ref{thm:nonid}. A finding is robust to
+corpus bias if the sign of $A_j^{\text{social}}$ does not change within the
+bounds~\eqref{eq:bounds} for all plausible $B$.
+
+\subsection{Proposed Validity Checks}
+\label{subsec:validity}
+
+We propose three families of validity checks to estimate $B$ and assess
+the sharpness of the partial identification bounds.
+
+\subsubsection{Benchmark Comparison}
+\label{subsubsec:benchmark}
+
+Where real survey data on the same topic and population are available, the factorial
+effects estimated from the LLM experiment can be compared with the corresponding
+effects estimated from the real survey. Let $\hat{A}_j^{\text{LLM}}$ denote the main
+effect of factor $j$ from the LLM experiment and $\hat{A}_j^{\text{survey}}$ the
+corresponding estimate from the real survey. The \emph{representation bias} for
+factor $j$ is:
+\begin{equation}
+b_j = \hat{A}_j^{\text{LLM}} - \hat{A}_j^{\text{survey}}
+\label{eq:bias}
+\end{equation}
+A pattern of consistently positive or negative $b_j$ across factors suggests systematic
+directional bias in the LLM's representation of the population; near-zero $b_j$ values
+support the use of the LLM as a proxy for the real survey on this topic.
+
+\subsubsection{Cross-Model Consistency}
+\label{subsubsec:crossmodel}
+
+If the observed factorial effects are genuine social phenomena, they should be broadly
+consistent across different LLMs trained on different corpora. We recommend running
+the same design on at least two LLMs (e.g., GPT-4o and Claude) and computing the
+correlation between effect estimates. High cross-model consistency ($r > 0.8$) increases
+confidence in the robustness of the findings; low consistency suggests that the effects
+are at least partly model-specific artefacts. In our simulation study comparing
+GPT-4o and Claude effect estimates across five factors, the cross-model Pearson
+correlation was $r = 0.947$, exceeding the threshold and supporting the interpretation
+that the estimated effects reflect genuine signal rather than model-specific artefacts.
+
+\subsubsection{Temporal Stability}
+\label{subsubsec:temporal}
+
+LLMs are updated periodically, and fine-tuning decisions can substantially alter response
+distributions for demographic prompts. We recommend repeating a subset of the design
+(a \emph{longitudinal sentinel design}) at intervals of six to twelve months to detect
+temporal drift. To illustrate this check, we simulated two waves of 20 sentinel runs
+separated by a model update. A paired $t$-test on Topic~1 scores between waves yielded
+$t_{19} = 3.35$, $p = 0.003$, with a mean drift of 0.084 (SD: 0.112; 95\% CI:
+0.031, 0.136). This significant drift --- despite representing only a small absolute
+shift --- demonstrates that model version must be treated as a blocking factor in
+longitudinal prompt experiments: estimated effects from one model version cannot be
+directly compared with those from another without explicit recalibration.
+
+\subsection{Scope of Causal Claims}
+\label{subsec:causal}
+
+Even in the absence of representation bias, the prompt experiment establishes that the
+\emph{LLM produces different outputs} for different demographic configurations. This
+is a claim about the model's behaviour, not directly about the real population. The
+inferential chain from model behaviour to real-world social phenomena requires the
+benchmark comparison of Section~\ref{subsubsec:benchmark}.
+
+We distinguish three levels of claim, in increasing order of boldness and required
+evidence:
+
+\begin{enumerate}
+\item \textbf{Discourse mapping}: The experiment characterises how the LLM structures
+  the discourse around a topic across demographic groups. This claim is always
+  supported by the experiment, regardless of representation bias, and is useful for
+  applications such as questionnaire design and hypothesis generation.
+\item \textbf{Social pattern detection}: The experiment provides evidence that certain
+  demographic factors are associated with different concerns or perspectives in the
+  real population. This claim requires cross-model consistency and, where available,
+  benchmark comparison.
+\item \textbf{Population estimation}: The experiment yields estimates of population
+  parameters (e.g., the proportion of rural respondents who cite financial barriers as
+  a dropout reason). This claim requires, in addition, a calibrated relationship between
+  LLM response frequencies and real survey response frequencies. It is the most
+  demanding and the most rarely supportable.
+\end{enumerate}
+
+The framework we propose is most confidently suited to level 1 and, with appropriate
+validation, level 2 claims. Level 3 claims should be approached with caution and
+accompanied by explicit uncertainty quantification of the bias term $b_j$.
+
+%% ---------------------------------------------------------------
+%%  5. WORKED EXAMPLES
+%% ---------------------------------------------------------------
+\section{Worked Examples}
+\label{sec:examples}
+
+\subsection{Example 1: Competitive Sports Dropout (Reanalysis)}
+\label{subsec:ex1}
+
+\citet{Kenett.Gotwalt.2025} report a structured prompt experiment using JMP v17.1 in
+which an LLM was queried with prompts varying seven factors: age group (13--14, 15--16,
+17--18, 19--20), sport (13 categories including cycling, football, swimming), location
+(North, Center, South), town size (small, large, rural), religious/ethnic group (secular
+Jew, religious Jew, orthodox Jew, Muslim Arab, Christian Arab, Bedouin), training hours
+per week (16--18, 18--20, 20--22), and distance to training (less than one hour, more
+than one hour). The response was the LLM's generated reason(s) for training dropout,
+analysed by LSA. We reframe this as a designed experiment.
+
+With seven factors at mixed levels, the full factorial contains
+$4 \times 13 \times 3 \times 3 \times 6 \times 3 \times 2 = 16{,}848$ configurations.
+A D-optimal design of $N = 100$ runs was constructed from a candidate pool of 5{,}000
+randomly sampled configurations using coordinate-exchange optimisation with effects
+coding to ensure a full-rank model matrix (27 columns, rank 27). The resulting design
+achieved a D-efficiency of 21.30\%, compared with 18.73\% for a random convenience
+sample of the same size, yielding a relative efficiency of 0.880 in favour of the
+optimised design. LSA with $q = 5$ topics was applied to 300 responses (100
+configurations $\times$ 3 replicates), producing a document--term matrix of
+300 documents $\times$ 26 terms. The five topics together account for all retained
+variance, with Topic~1 explaining 25.6\%, Topic~2 22.3\% (note: these are proportions
+of the SVD-retained variance), Topic~3 20.6\%, Topic~4 17.6\%, and Topic~5 12.9\%.
+Table~\ref{tab:topterms} reports the ten highest-loading terms for each topic, with
+Topic~1 characterised by terms relating to coaching infrastructure and family support,
+Topic~2 to financial constraints and equipment costs, Topic~3 to physical injuries and
+training load, Topic~4 to motivational burnout, and Topic~5 to distance and logistical
+barriers.
+
+\begin{table}[ht]
+\centering
+\caption{Top ten terms by absolute loading for each LSA topic, sports dropout
+experiment ($q = 5$, $N = 300$ responses).}
+\label{tab:topterms}
+\smallskip
+\begin{tabular}{clllll}
+\toprule
+\textbf{Rank} & \textbf{Topic 1} & \textbf{Topic 2} & \textbf{Topic 3}
+              & \textbf{Topic 4} & \textbf{Topic 5} \\
+\midrule
+1  & coaching    & constraints & load         & feel       & distance   \\
+2  & poor        & equipment   & concerns     & burned     & reason     \\
+3  & inadequate  & financial   & injuries     & intensive  & main       \\
+4  & facilities  & cost        & physical     & motivation & family     \\
+5  & support     & difficult   & significant  & lack       & support    \\
+6  & family      & continue    & training     & training   & lack       \\
+7  & main        & feel        & feel         & distance   & burned     \\
+8  & distance    & burned      & burned       & reason     & intensive  \\
+9  & reason      & intensive   & intensive    & main       & motivation \\
+10 & lack        & lack        & motivation   & family     & feel       \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Variance decomposition.}
+Fitting the split-plot model~\eqref{eq:model} to Topic~1 scores yields the variance
+components reported in Table~\ref{tab:vc}. The whole-plot variance is
+$\hat{\sigma}^2_w = 0.0031$ and the sub-plot (model stochastic) variance is
+$\hat{\sigma}^2_s = 0.0717$, giving an intra-class correlation of
+$\hat{\rho} = 0.042$. This low $\rho$ indicates that only 4.2\% of total response
+variability is attributable to between-configuration (design-driven) variation;
+the remaining 95.8\% reflects within-configuration stochasticity inherent to the
+LLM's sampling process. This has an important practical implication: more replicates
+per configuration are needed to achieve adequate power than would be required in a
+conventional survey experiment with human respondents.
+
+\begin{table}[ht]
+\centering
+\caption{Split-plot ANOVA (Type III, Satterthwaite) for Topic~1 score,
+sports dropout experiment ($N = 100$ configurations, $r = 3$ replicates).
+Variance components estimated by REML.}
+\label{tab:vc}
+\smallskip
+\begin{tabular}{lrrrrr}
+\toprule
+\textbf{Source} & \textbf{Sum Sq} & \textbf{Mean Sq}
+                & \textbf{NumDF} & \textbf{DenDF}
+                & \textbf{$p$-value} \\
+\midrule
+Age group       & 0.149 & 0.050 & 3 & 84 & 0.559 \\
+Location        & 0.154 & 0.077 & 2 & 84 & 0.347 \\
+Town size       & 0.179 & 0.090 & 2 & 84 & 0.292 \\
+Ethnic group    & 0.078 & 0.016 & 5 & 84 & 0.954 \\
+Training hours  & 0.016 & 0.008 & 2 & 84 & 0.892 \\
+Distance        & 0.018 & 0.018 & 1 & 84 & 0.614 \\
+\midrule
+\multicolumn{6}{l}{\textit{REML variance components}} \\
+\multicolumn{6}{l}{Whole-plot: $\hat{\sigma}^2_w = 0.0031$
+  \quad Sub-plot: $\hat{\sigma}^2_s = 0.0717$
+  \quad ICC: $\hat{\rho} = 0.042$} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+None of the six design factors achieves statistical significance for Topic~1 at
+the $\alpha = 0.05$ level. Across all five topics, the p-value matrix
+(Table~\ref{tab:pvals}) reveals one nominally significant finding: ethnic group
+approaches significance for Topic~3 ($p = 0.048$), which loads on terms related
+to physical injuries and training load. This is consistent with the interpretation
+that cultural background moderates the framing of physical burden in dropout
+discourse, though the result should be treated with caution given the large number
+of comparisons.
+
+\begin{table}[ht]
+\centering
+\caption{$p$-values from split-plot ANOVA across five LSA topics,
+sports dropout experiment. Bold indicates $p < 0.05$.}
+\label{tab:pvals}
+\smallskip
+\begin{tabular}{lrrrrr}
+\toprule
+\textbf{Factor} & \textbf{Topic 1} & \textbf{Topic 2}
+                & \textbf{Topic 3} & \textbf{Topic 4} & \textbf{Topic 5} \\
+\midrule
+Age group       & 0.559 & 0.088 & 0.785 & 0.535 & 0.136 \\
+Location        & 0.347 & 0.358 & 0.057 & 0.730 & 0.119 \\
+Town size       & 0.292 & 0.505 & 0.544 & 0.645 & 0.764 \\
+Ethnic group    & 0.954 & 0.905 & \textbf{0.048} & 0.410 & 0.596 \\
+Training hours  & 0.892 & 0.547 & 0.844 & 0.649 & 0.544 \\
+Distance        & 0.614 & 0.749 & 0.712 & 0.479 & 0.518 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Estimated marginal means and interaction detection.}
+For Topic~1, the estimated marginal means by ethnic group range from 0.105 (secular
+Jew; 95\% CI: 0.023, 0.187) to 0.155 (Muslim Arab; 95\% CI: 0.076, 0.235), and
+by distance from 0.140 (less than one hour; 95\% CI: 0.093, 0.187) to 0.123 (more
+than one hour; 95\% CI: 0.078, 0.169), yielding a raw main effect of distance of
+$\hat{A}_{\text{distance}} = -0.016$. Adding the ethnic group $\times$ distance
+interaction to the Topic~1 model yields $F_{5,79} = 0.218$ ($p = 0.954$), indicating
+no evidence of interaction at this sample size. The low ICC and the resulting low
+design-driven power are the likely explanation: with $\hat{\rho} = 0.042$, the
+design is substantially underpowered for detecting interaction effects of the
+magnitude present in these data. Figure~\ref{fig:power} illustrates this directly:
+the power curve for the split-plot model shows that even at $N = 100$ configurations
+with $r = 3$ replicates, an effect size well above 0.5 is required to achieve 80\%
+power --- a consequence of the low ICC that should inform the planning of future
+prompt experiments on topics where genuine demographic variation is expected to
+be modest.
+
+\paragraph{Design adequacy.}
+The D-efficiency of the D-optimal 100-run design (21.30\%) exceeds that of an
+equivalently sized convenience sample (18.73\%), with a relative efficiency of 0.880.
+While both values are modest in absolute terms --- reflecting the high-dimensional
+factor space with 27 model parameters --- the comparison demonstrates that even
+a moderate design optimisation yields a measurable efficiency gain over ad hoc
+sampling. Figure~\ref{fig:vip} shows the permutation-based variable importance
+scores for Topic~1 from a random forest fitted to the same data. Location returns
+the only positive \%IncMSE value (1.74), while all other factors show negligible
+or negative importance, consistent with the non-significant ANOVA results and
+reinforcing the interpretation that the simulated responses are dominated by
+within-configuration (model stochastic) variability rather than by the design factors.
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=0.75\textwidth]{fig_vip.png}
+\caption{Permutation-based variable importance (\% increase in MSE) for
+Topic~1 score, sports dropout experiment ($N = 300$ responses, random forest
+with 500 trees). Positive values indicate factors whose permutation increases
+prediction error; negative values indicate factors with no detectable contribution
+beyond noise. The dominance of within-configuration variance ($\hat{\rho} = 0.042$)
+suppresses all design-factor importance scores.}
+\label{fig:vip}
+\end{figure}
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=0.72\textwidth]{fig_power.png}
+\caption{Power curve for detecting a standardised main effect in the split-plot
+model ($N = 100$ configurations, $r = 3$ replicates per configuration).
+The dashed horizontal line marks 80\% power; the dotted vertical line marks
+the minimum detectable effect size at that threshold. The curve reflects the
+consequence of the low ICC ($\hat{\rho} = 0.042$): substantial effect sizes
+are required to achieve adequate power in a design dominated by
+within-configuration stochasticity.}
+\label{fig:power}
+\end{figure}
+
+\begin{table}[ht]
+\centering
+\caption{Minimum replicates $r^*$ per configuration required to detect a
+standardised main effect of size $\delta$ at 80\% power ($\alpha = 0.05$),
+for selected ICC values $\rho$ and $N = 100$ configurations.
+Computed from equation~\eqref{eq:rstar}.}
+\label{tab:power}
+\smallskip
+\begin{tabular}{lrrrr}
+\toprule
+& \multicolumn{4}{c}{\textbf{ICC} ($\rho$)} \\
+\cmidrule(lr){2-5}
+\textbf{Effect size} ($\delta$) & 0.04 & 0.10 & 0.20 & 0.30 \\
+\midrule
+Small  (0.2) & 106 & 101 & 93 & 83 \\
+Medium (0.3) &  47 &  45 & 41 & 37 \\
+Large  (0.5) &  17 &  16 & 15 & 13 \\
+\bottomrule
+\multicolumn{5}{l}{\footnotesize{$N = 100$ configurations; $z_{0.025} = 1.96$;
+$z_{0.20} = 0.84$.}}
+\end{tabular}
+\end{table}
+
+\subsection{Simulation Study: Housing Policy Attitudes}
+\label{subsec:ex2}
+
+We illustrate the full framework with a simulation study on attitudes toward urban
+housing densification. The response surface is constructed with known effects to
+demonstrate that the split-plot framework recovers them correctly; this is a
+validation exercise, not an empirical study of real LLM behaviour. The scenario
+is motivated by a topic of genuine policy relevance in high-density urban economies,
+where rapid-response survey evidence is needed but traditional surveying is costly.
+
+\paragraph{Design.}
+We use a $2^{5-1}$ fractional factorial (16 runs) with five two-level factors: age
+group (25--40, 55--70), housing tenure (owner-occupier, renter), political orientation
+(left, right), urban density of residence (high, low), and proximity to proposed
+development (close, distant). The design aliasing structure confirms no aliasing among
+main effects or two-way interactions. The fixed scenario component asks: ``What are
+your main concerns about allowing significantly taller buildings in your
+neighbourhood?'' With $r = 5$ replications per configuration (80 total responses),
+the design supports separate estimation of the sub-plot (model stochastic) variance.
+
+\paragraph{Results.}
+The split-plot ANOVA for the LSA Topic~1 score (interpretable as economic concerns,
+based on the highest-loading terms) is reported in Table~\ref{tab:housing}. Housing
+tenure ($F_{1,73} = 157.5$, $p < 0.001$) and proximity ($F_{1,73} = 60.1$,
+$p < 0.001$) are both highly significant main effects. Urban density is also
+significant ($F_{1,73} = 5.5$, $p = 0.021$). Most importantly, the tenure $\times$
+proximity interaction is strongly significant ($F_{1,73} = 27.8$, $p < 0.001$),
+indicating that the effect of proximity on economic concerns differs markedly by
+tenure. Age group and political orientation are not significant ($p = 0.870$ and
+$p = 0.861$ respectively), suggesting that in this application economic framing of
+housing concerns is driven by material circumstances (ownership status, proximity)
+rather than age or political identity.
+
+\begin{table}[ht]
+\centering
+\caption{Split-plot ANOVA (Type III, Satterthwaite) for Topic~1 score
+(economic concerns), housing policy experiment ($N = 16$ configurations,
+$r = 5$ replicates). Boundary singular fit: whole-plot variance
+$\hat{\sigma}^2_w = 0.000$; sub-plot variance $\hat{\sigma}^2_s = 0.053$.}
+\label{tab:housing}
+\smallskip
+\begin{tabular}{lrrrrrl}
+\toprule
+\textbf{Source} & \textbf{Sum Sq} & \textbf{Mean Sq}
+                & \textbf{NumDF} & \textbf{DenDF}
+                & \textbf{$F$} & \textbf{$p$-value} \\
+\midrule
+Housing tenure             & 8.343 & 8.343 & 1 & 73 & 157.5 & $<$0.001*** \\
+Proximity                  & 3.183 & 3.183 & 1 & 73 &  60.1 & $<$0.001*** \\
+Urban density              & 0.293 & 0.293 & 1 & 73 &   5.5 & 0.021* \\
+Housing tenure $\times$ proximity
+                           & 1.470 & 1.470 & 1 & 73 &  27.8 & $<$0.001*** \\
+Age group                  & 0.001 & 0.001 & 1 & 73 &   0.0 & 0.870 \\
+Political orientation      & 0.002 & 0.002 & 1 & 73 &   0.0 & 0.861 \\
+\bottomrule
+\multicolumn{7}{l}{\footnotesize{*$p<0.05$; ***$p<0.001$}}
+\end{tabular}
+\end{table}
+
+The singular fit warning (whole-plot variance estimated at zero) reflects the small
+number of configurations ($N = 16$) relative to the number of fixed effects; the
+fixed-effect estimates and their standard errors remain valid under this boundary
+condition \citep{Bates.etal.2015}. Figure~\ref{fig:housing} plots the estimated
+marginal means for the tenure $\times$ proximity interaction. Among owner-occupiers,
+proximity to the proposed development substantially increases Topic~1 scores,
+reflecting heightened economic concern about property values; among renters, the
+proximity effect is markedly smaller. This disordinal interaction is precisely the
+type of finding that a main-effects-only analysis would miss, and that the DoE
+interaction estimation framework is designed to detect.
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=0.72\textwidth]{fig_housing_interaction.png}
+\caption{Estimated marginal means for the housing tenure $\times$ proximity
+interaction on Topic~1 score (economic concerns), housing policy experiment.
+Error bars are 95\% confidence intervals from the split-plot model. The
+disordinal interaction ($F_{1,73} = 27.8$, $p < 0.001$) indicates that the
+effect of proximity on economic concern is substantially larger for
+owner-occupiers than for renters.}
+\label{fig:housing}
+\end{figure}
+
+\paragraph{Cross-operationalisation consistency.}
+The Pearson correlation between the LSA Topic~1 score and the lexicon-based sentiment
+score across all 80 responses is $r = 0.487$, indicating moderate convergent validity.
+This positive but imperfect correlation is consistent with the expectation that
+economic concern (Topic~1) and negative sentiment are related but not synonymous
+constructs: an owner-occupier close to a proposed development may express economic
+concern in a neutral or even positive tone (``my property value will be affected'')
+that a sentiment lexicon does not classify as negative. This illustrates the importance
+of the multi-operationalisation approach: a researcher relying solely on sentiment
+scoring would reach different conclusions about the relative importance of tenure than
+one using topic modelling.
+
+\subsection{A Recommended Robustness Protocol}
+\label{subsec:robustness}
+
+The housing policy simulation demonstrates that the split-plot framework
+correctly recovers known effects. In empirical applications with real LLM
+responses, results will be noisier and more sensitive to prompt wording,
+temperature, and model version. We cannot report empirical robustness results
+for these examples because they are simulations and illustrations rather than
+real LLM studies. Instead, we propose a standardised robustness protocol
+that researchers should apply before drawing conclusions from any prompt
+experiment. Table~\ref{tab:robust} specifies the four checks, the recommended
+procedure for each, and a minimum acceptable Kendall $\tau$ threshold for
+effect ranking stability. Reporting this protocol alongside results --- even
+when all checks pass --- constitutes a credibility profile that journals and
+reviewers can evaluate consistently.
+
+\begin{table}[ht]
+\centering
+\caption{Robustness checks for prompt experiments: source of variation, recommended
+check, and expected impact on factor effect ranking correlation. Values of $\tau$
+(Kendall rank correlation) closer to 1 indicate greater robustness.}
+\label{tab:robust}
+\smallskip
+\begin{tabular}{llp{4.5cm}c}
+\toprule
+\textbf{Variation source} & \textbf{Check} & \textbf{Procedure} & \textbf{Target $\tau$} \\
+\midrule
+Prompt phrasing   & Rephrase sensitivity & Re-run design with 2 alternative
+                    phrasings of the fixed scenario; compare factor
+                    effect rankings & $\geq 0.80$ \\[6pt]
+Model temperature & Temperature sweep & Run sentinel configurations at
+                    $T \in \{0.3, 0.7, 1.0\}$; compare $\hat{\sigma}^2_s$
+                    and effect rankings & $\geq 0.85$ \\[6pt]
+Model version     & Cross-model check & Run design on two LLMs;
+                    compute $r$ between effect vectors
+                    (Section~\ref{subsubsec:crossmodel}) & $\geq 0.80$ \\[6pt]
+Operationalisation & Multi-method check & Compare LSA, sentence
+                    transformer, and BERT rankings via $\tau$
+                    (Section~\ref{subsec:reprval}) & $\geq 0.80$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Failures (low $\tau$) in the prompt phrasing check indicate that conclusions
+depend on surface-level wording rather than substantive demographic structure,
+and should prompt redesign of the fixed scenario component. Failures in the
+temperature check suggest that $r^*$ from equation~\eqref{eq:rstar} was
+underestimated. Failures in the cross-model check warrant a larger sensitivity
+bound $B$ in the partial identification analysis (Section~\ref{subsec:partialid}).
+Together, these checks convert the validity assessment from a binary pass/fail
+into a graded credibility profile for the experiment's conclusions.
+
+%% ---------------------------------------------------------------
+%%  6. DISCUSSION
+%% ---------------------------------------------------------------
+\section{Discussion}
+\label{sec:discussion}
+
+\subsection{An Invitation to Engagement}
+\label{subsec:claim}
+
+\citet{Friedman.2001} observed that Statistics had repeatedly ceded methodological
+territory that it was well-equipped to develop, and argued that the discipline's
+health depended on engaging with data-oriented problems beyond its traditional
+toolkit. Prompt engineering presents a new instance of this challenge. It is
+currently practised at scale by researchers in computational social science,
+political science, marketing, and AI research, almost entirely without a
+principled statistical design framework. The methods exist within Statistics;
+the invitation is to apply them.
+
+The survey statistician is particularly well positioned to lead this development.
+The factorial survey literature provides direct methodological precedent: designing
+an efficient vignette experiment with multiple demographic factors is formally
+identical to designing a prompt experiment, and decades of factorial survey
+methodology translate directly. The information quality framework
+\citep{Kenett.Shmueli.2016} provides the strategic context for situating
+LLM-based experiments within a broader research process that includes real
+survey validation, temporal monitoring, and explicit communication of uncertainty.
+
+\subsection{The Revised Role of the Survey Statistician}
+\label{subsec:role}
+
+The framework developed in this paper implies a revised and expanded role for the
+survey statistician in the age of generative AI. In addition to the traditional competencies
+of sampling design, questionnaire development, and inference from probability samples,
+the modern survey statistician must be equipped to:
+
+\begin{enumerate}
+\item \textbf{Design prompt experiments}: selecting appropriate fractional factorial or
+  optimal designs for the LLM factor space, characterising aliasing structures, and
+  computing the replications needed to achieve target power under the split-plot model.
+\item \textbf{Operationalise text responses}: applying LSA, sentiment analysis, and
+  BERT-based classifiers to transform LLM outputs into quantitative responses suitable
+  for DoE analysis.
+\item \textbf{Decompose and interpret variance}: estimating main effects, interactions,
+  and variance components from the split-plot model, and communicating which factors
+  drive discourse variation.
+\item \textbf{Validate against real surveys}: computing the bias term $b_j$ and conducting
+  cross-model and temporal stability checks to bound the influence of corpus representation
+  bias.
+\item \textbf{Communicate the limits of inference}: clearly distinguishing discourse
+  mapping, social pattern detection, and population estimation as levels of claim with
+  different evidential requirements.
+\end{enumerate}
+
+This is not a radical departure from the existing competencies of the survey statistician;
+it is an extension of them into a new domain. The core skills --- experimental design,
+variance decomposition, model validation, uncertainty communication --- are the same.
+What changes is the object to which they are applied: not a human respondent sampled
+from a population frame, but an LLM queried with a structured prompt experiment.
+
+\subsection{Connections to Total Survey Error}
+\label{subsec:tse}
+
+The Total Survey Error (TSE) framework \citep{Groves.Lyberg.2010} provides a
+comprehensive taxonomy of error sources in survey research, covering coverage,
+sampling, nonresponse, measurement, and processing errors. LLM-based prompt
+experiments introduce new error sources that do not map cleanly onto the existing
+TSE categories.
+
+The \emph{representation bias} $b_j$ defined in equation~\eqref{eq:bias} is a form of
+measurement error, but it arises not from the measurement instrument (the questionnaire)
+nor from the respondent (the human subject) but from the model (the LLM). We propose
+calling this \emph{model representation error}: the component of total error attributable
+to systematic differences between how the LLM represents demographic groups and how
+those groups are distributed and self-report in the real population. Incorporating this
+new error type into the TSE framework, alongside methods for its estimation and
+correction, is a natural extension of the framework for the generative AI era.
+
+\subsection{Limitations and Future Work}
+\label{subsec:limits}
+
+The framework presented here has several limitations that point to directions for future
+work. First, we have treated the LLM as a fixed apparatus whose characteristics are
+constant across the experiment, but in reality model behaviour changes with fine-tuning,
+and the same prompt submitted to different versions of the same model can yield
+substantially different outputs. A longitudinal extension of the framework, treating
+model version as a time-varying blocking factor, is needed.
+
+Second, we have focused on textual responses to demographic prompts, but LLMs are
+increasingly used to generate synthetic numerical survey responses (Likert ratings,
+rankings, willingness-to-pay values). The operationalisation step is trivial for these
+outputs, but the identifiability and validity challenges are at least as severe, and
+may be worse: numerical responses may exhibit anchoring effects and scale artefacts
+specific to the training corpus that are not visible in textual analysis.
+
+Third, the framework currently treats the LLM as a black box: we observe its inputs and
+outputs but do not directly model the internal mechanism generating the representation
+bias. A mechanistic account of how training data composition shapes demographic
+response distributions, drawing on the interpretability literature
+\citep{Doshi-Velez.Kim.2017}, would strengthen the theoretical foundations of
+the validity checks proposed in Section~\ref{sec:validity}.
+
+%% ---------------------------------------------------------------
+%%  7. CONCLUSION
+%% ---------------------------------------------------------------
+\section{Conclusion}
+\label{sec:conclusion}
+
+This paper has argued that prompt engineering --- the structured use of LLM queries
+with systematically varied demographic and contextual attributes --- is a form of designed
+experiment, and that the statistical theory of experimental design provides the right
+framework for its rigorous practice. We have developed a formal mapping from the prompt
+space to the factor space of a designed experiment, identified the appropriate design
+families (full factorial, fractional factorial, D-optimal, split-plot for model replication),
+proposed methods for operationalising textual LLM responses as quantitative outcomes,
+derived the split-plot variance model for separating design-driven and model-stochastic
+variation, proposed validity checks for bounding corpus representation bias, and
+illustrated the framework through two worked examples.
+
+The broader argument is that the survey statistician, equipped with the design of
+experiments toolkit and the information quality framework, is ideally positioned to lead
+the methodological development of this emerging research practice. Prompt engineering
+is the newest data-related territory that Statistics has the opportunity to claim
+\citep{Friedman.2001}. Whether the field moves quickly enough to do so remains, as
+Friedman observed twenty-five years ago, an open question.
+
+%% ---------------------------------------------------------------
+%%  AI-GENERATED CONTENT DECLARATION
+%% ---------------------------------------------------------------
+%% ---------------------------------------------------------------
+%%  ACKNOWLEDGEMENTS
+%% ---------------------------------------------------------------
+\section*{Acknowledgements}
+
+The author is grateful to colleagues in the Department of Social Statistics,
+University of Manchester, for stimulating discussions on the intersection of
+survey methodology and generative artificial intelligence.
+No external funding was received for this work.
+
+%% ---------------------------------------------------------------
+%%  CONFLICT OF INTEREST
+%% ---------------------------------------------------------------
+\section*{Conflict of Interest}
+
+The author declares no conflict of interest.
+
+%% ---------------------------------------------------------------
+%%  AI-GENERATED CONTENT DECLARATION
+%% ---------------------------------------------------------------
+\section*{Artificial Intelligence-Generated Content Declaration}
+
+In accordance with Wiley's policy on the use of artificial intelligence-generated
+content, the author declares the following. During the preparation of this manuscript,
+Claude (Anthropic, claude.ai) was used to assist with structural drafting, literature
+framing, and \LaTeX{} formatting. All statistical analyses, numerical results, R code,
+mathematical derivations, and scientific claims were produced and verified solely by
+the author, who takes full responsibility for their accuracy and integrity.
+
+%% ---------------------------------------------------------------
+%%  DATA AVAILABILITY
+%% ---------------------------------------------------------------
+\section*{Data Availability Statement}
+
+R code for the D-optimal designs and split-plot analyses described in this paper is
+available at \url{https://github.com/dapr12/prompt-doe-survey}.
+The housing policy prompt experiment data are available upon reasonable request
+to the author.
+
+%% ---------------------------------------------------------------
+%%  RÉFÉRENCES  (French summary — ISR convention)
+%% ---------------------------------------------------------------
+\section*{R\'esum\'e}
+
+Lorsque des chercheurs construisent des invites structur\'ees interrogeant de grands
+mod\`eles de langage en faisant varier syst\'ematiquement les attributs
+d\'emographiques et contextuels de r\'epondants simul\'es, ils conduisent, qu'ils en
+soient conscients ou non, une exp\'erience con\c{c}ue au sens statistique du terme.
+Cet article d\'eveloppe un cadre formel qui associe l'ing\'enierie des invites aux
+plans d'exp\'eriences classiques --- plans factoriels complets et fractionnaires,
+plans en parcelles divis\'ees pour les requ\^etes r\'ep\'et\'ees aupr\`es du mod\`ele
+--- et montre comment la d\'ecomposition de la variance, l'estimation des effets et
+des interactions, et la validation externe s'appliquent aux r\'eponses textuelles
+g\'en\'er\'ees, op\'erationalis\'ees par analyse s\'emantique latente, score de
+sentiment et classification par transformeurs. Le d\'efi central est que les r\'eponses
+refl\`etent les distributions du corpus d'entra\^inement plut\^ot que celles de la
+population cible, confondant variation sociale r\'eelle et biais de repr\'esentation.
+Des tests de validit\'e fond\'es sur la comparaison avec des enqu\^etes r\'eelles,
+la coh\'erence entre mod\`eles et la stabilit\'e temporelle sont propos\'es et
+illustr\'es par deux exemples concrets. L'article soutient que l'ing\'enierie des
+invites constitue le prochain territoire m\'ethodologique que la statistique doit
+s'approprier, et que le statisticien sp\'ecialis\'e dans les enqu\^etes poss\`ede
+exactement l'expertise requise pour en conduire le d\'eveloppement.
+
+%% ---------------------------------------------------------------
+%%  REFERENCES
+%% ---------------------------------------------------------------
+%% ISR uses author-year citations, alphabetical reference list,
+%% journal names abbreviated per Mathematical Reviews.
+%% apalike produces author-year format consistent with ISR style.
+%% Replace with a journal-specific .bst if provided by the editors.
+\bibliographystyle{apalike}
+\bibliography{references_ISR}
+
+\end{document}

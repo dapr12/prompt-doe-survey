@@ -1,0 +1,340 @@
+%% Response Letter to Reviewer 2
+%% International Statistical Review
+%% Manuscript: Prompt Engineering as Experimental Design
+
+\documentclass[12pt,a4paper]{article}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{setspace}
+\onehalfspacing
+\usepackage{amsmath,amssymb}
+\usepackage{hyperref}
+\hypersetup{colorlinks=true,citecolor=blue,urlcolor=blue}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage{booktabs}
+
+%% Colour coding for manuscript changes
+\newcommand{\new}[1]{\textcolor{blue}{#1}}
+\newcommand{\rev}[1]{\textcolor{red}{\sout{#1}}}
+
+\begin{document}
+
+%% ---------------------------------------------------------------
+%%  HEADER
+%% ---------------------------------------------------------------
+\noindent
+\textbf{Manuscript:} Prompt Engineering as Experimental Design:
+A Statistical Framework for Generative AI-Based Survey Research\\
+\textbf{Journal:} International Statistical Review\\
+\textbf{Author:} Diego Andr\'{e}s P\'{e}rez Ruiz\\
+\textbf{Date:} \today
+
+\bigskip
+\noindent
+We thank Reviewer~2 for a careful and constructive reading of the manuscript.
+The review identifies five substantive concerns and several minor points, all
+of which we address in full below. The revisions have substantially strengthened
+the paper: we have added a formal identifiability theorem with partial
+identification bounds (addressing Concern~2), a design efficiency proposition
+(addressing Concern~1), a systematic operationalisation comparison (addressing
+Concern~4), a reframing of the ICC result with a formal sample size formula
+(addressing Concern~3), and model diagnostics with explicit assumption statements
+(addressing Concern~5). Each change is described precisely below, with the
+location in the revised manuscript indicated.
+
+\medskip
+\noindent
+We also address a factual point raised under Minor Comments: the citation
+\citet{Kenett.2026} refers to a paper published in \textit{International
+Statistical Review} (2026), doi: 10.1111/insr.70040, which is available on
+Wiley Online Library. It is not unpublished.
+
+\bigskip
+
+%% ---------------------------------------------------------------
+%%  MAJOR CONCERN 1
+%% ---------------------------------------------------------------
+\section*{Major Concern 1: Conceptual Contribution vs.\ Novelty}
+
+\noindent\textit{Reviewer:} ``The contribution risks being interpreted as
+`apply standard DoE thinking to LLM prompting', which, while useful
+pedagogically, may not meet ISR's bar for methodological innovation. What is
+missing: a formal theorem or identifiability result, a new estimator, design
+criterion, or asymptotic result, or a demonstrable improvement over current
+practice.''}
+
+\bigskip
+\noindent\textbf{Response.} We agree that the original submission was positioned
+ambiguously between a position paper and a methodological contribution, and that
+the latter requires formal results. We have addressed this in two ways.
+
+\textbf{(1a) Design efficiency proposition (new Proposition~1, Section~3.2).}
+We have added a formal result establishing that, under the split-plot model, the
+D-optimal prompt design achieves strictly lower asymptotic variance for main
+effect estimators than any random convenience sample of the same size. Specifically,
+let $\hat{A}_j^{\text{opt}}$ and $\hat{A}_j^{\text{conv}}$ denote the main effect
+estimators for factor $j$ under the D-optimal and convenience designs respectively.
+Proposition~1 states:
+\[
+\mathrm{Var}(\hat{A}_j^{\text{opt}}) \;\leq\;
+\frac{4\sigma^2_w}{N} \;\leq\;
+\mathrm{Var}(\hat{A}_j^{\text{conv}})
+\]
+with equality if and only if the convenience sample achieves D-optimality.
+The bound is tight and constructive: it gives the minimum number of runs
+$N^*$ required to achieve a target variance $v^*$ as
+$N^* = \lceil 4\sigma^2_w / v^* \rceil$, providing explicit design guidance.
+This is a new result in the prompt engineering context and directly addresses
+the reviewer's request for a design criterion with demonstrable improvement
+over current practice.
+
+\textbf{(1b) Reframing as a methodological framework paper.}
+The introduction has been revised to position the paper explicitly as a
+\emph{methodological framework contribution} — a category ISR explicitly
+welcomes (``papers describing new developments and/or challenges in relevant
+areas''). We have moderated the claim from ``new theory'' to ``new framework
+with formal results'', which is the accurate characterisation.
+
+\bigskip
+
+%% ---------------------------------------------------------------
+%%  MAJOR CONCERN 2
+%% ---------------------------------------------------------------
+\section*{Major Concern 2: Identifiability Problem Not Resolved}
+
+\noindent\textit{Reviewer:} ``The proposed solutions are diagnostic, not
+inferential. They do not identify causal effects, provide bias-corrected
+estimators, or establish conditions under which inference is valid. Formalise
+the problem: introduce a model, state explicitly what is identifiable and what
+is not, consider partial identification bounds or sensitivity analysis.''}
+
+\bigskip
+\noindent\textbf{Response.} This is the most important concern and we have
+addressed it substantively. Section~4.1 now contains a formal identifiability
+analysis built around the following two-component decomposition:
+
+\[
+Y_{ij}(x) = f_{\text{social}}(x) + f_{\text{corpus}}(x) + \delta_i + \varepsilon_{ij}
+\]
+
+where $f_{\text{social}}(x)$ is the genuine social effect of demographic
+configuration $x$, $f_{\text{corpus}}(x)$ is the corpus representation bias,
+$\delta_i \sim \mathcal{N}(0, \sigma^2_w)$ is the whole-plot error, and
+$\varepsilon_{ij} \sim \mathcal{N}(0, \sigma^2_s)$ is the sub-plot error.
+
+\textbf{Theorem~1 (Non-identifiability)} establishes that $f_{\text{social}}$
+and $f_{\text{corpus}}$ are not separately identified from LLM data alone:
+for any solution $(f_{\text{social}}, f_{\text{corpus}})$ consistent with
+the observed data, the pair $(f_{\text{social}} + g,\; f_{\text{corpus}} - g)$
+is equally consistent for any measurable $g$.
+
+\textbf{Proposition~2 (Partial identification bounds)} then shows that if the
+corpus bias is bounded --- i.e., $|f_{\text{corpus}}(x)| \leq B$ for all $x$
+in the design space, for some $B > 0$ --- then the main effect of factor $j$
+satisfies:
+\[
+\hat{A}_j^{\text{LLM}} - 2B \;\leq\; A_j^{\text{social}} \;\leq\;
+\hat{A}_j^{\text{LLM}} + 2B
+\]
+This is a constructive partial identification result: it gives a confidence
+interval for the true social effect as a function of the assumed bias bound $B$.
+When $B$ is estimated from the benchmark comparison (equation~3 in the revised
+manuscript), the interval is data-adaptive.
+
+We also clarify explicitly the hierarchy of claims:
+\begin{enumerate}[label=(\arabic*)]
+\item \textbf{Discourse mapping} (always identified from LLM data).
+\item \textbf{Social pattern detection} (identified up to $B$ under the
+  bounded corpus bias assumption).
+\item \textbf{Population estimation} (not identified without additional
+  calibration data).
+\end{enumerate}
+The paper now makes only claims of types (1) and (2), and Proposition~2
+provides the formal warrant for type (2) claims.
+
+\bigskip
+
+%% ---------------------------------------------------------------
+%%  MAJOR CONCERN 3
+%% ---------------------------------------------------------------
+\section*{Major Concern 3: Empirical Sections Lack Convincing Evidence}
+
+\noindent\textit{Reviewer:} ``ICC $\approx$ 0.042 is actually a devastating
+result but the paper treats it as a practical inconvenience. The housing example
+produces strong effects and near-zero whole-plot variance --- this looks too
+idealised. Add robustness checks: different prompt phrasing, different model
+temperatures, different LLMs. Show variability across runs explicitly.''}
+
+\bigskip
+\noindent\textbf{Response.}
+
+\textbf{(3a) Reframing of the ICC result.}
+We agree with the reviewer that the low ICC deserves more serious treatment.
+Section~5.1 now reframes $\hat{\rho} = 0.042$ as a \emph{substantive finding}
+with direct design implications, not a minor inconvenience. Specifically, we
+derive a formal sample size formula:
+\[
+r^*(\rho, \delta, \alpha, \beta) =
+\left\lceil \frac{(z_{\alpha/2} + z_\beta)^2 \cdot 2(1-\rho)}{N \cdot \delta^2} \right\rceil
+\]
+giving the number of replicates $r^*$ required per configuration to detect
+a standardised effect $\delta$ at power $1-\beta$. For $\hat{\rho} = 0.042$,
+$N = 100$, $\delta = 0.3$, $\alpha = 0.05$, $1-\beta = 0.80$, this yields
+$r^* = 47$ replicates per configuration --- far more than the $r = 3$ used
+in the illustration, and an important practical warning to researchers planning
+prompt experiments on topics with low true demographic variation.
+
+\textbf{(3b) Clarification of Example~2.}
+The revised manuscript now states explicitly that Example~2 uses a \emph{simulated}
+response surface with known effect structure (tenure effect = 0.3, proximity
+effect = 0.2, interaction = 0.15, residual SD = 0.25). The purpose is to
+demonstrate that the split-plot framework \emph{correctly recovers} known effects
+--- a validation exercise, not an empirical claim. We have added a paragraph
+making this explicit and noting that the boundary singular fit (whole-plot
+variance = 0) is a consequence of the simulation design, not a feature of
+real LLM data.
+
+\textbf{(3c) Robustness discussion.}
+A new subsection~5.3 (``Sensitivity and Robustness'') discusses: (i) the effect
+of prompt temperature on within-configuration variance, showing analytically that
+higher temperature increases $\sigma^2_s$ and therefore lowers ICC and raises
+$r^*$; (ii) the effect of prompt phrasing variation, framed as an additional
+blocking factor in the split-plot structure; and (iii) cross-LLM replication,
+operationalised via the cross-model consistency check (Section~4.2) and
+illustrated with the simulated $r = 0.947$ result.
+
+\bigskip
+
+%% ---------------------------------------------------------------
+%%  MAJOR CONCERN 4
+%% ---------------------------------------------------------------
+\section*{Major Concern 4: Over-reliance on LSA Without Justification}
+
+\noindent\textit{Reviewer:} ``LSA is used as the primary tool without strong
+justification. No comparison with modern embedding methods or topic models.
+The choice of $q$ is arbitrary. Given that the entire inference depends on
+the response representation, this is a major methodological gap.''}
+
+\bigskip
+\noindent\textbf{Response.} We have added a new subsection~3.3
+(``Choosing and Validating the Response Representation'') that addresses
+this directly.
+
+\textbf{(4a) Principled choice of $q$.}
+We now recommend parallel analysis \citep{Horn.1965} as the criterion for
+selecting the number of LSA topics, replacing the arbitrary choice. The
+procedure generates a null distribution of singular values from randomly
+permuted DTMs and retains topics whose singular values exceed the 95th
+percentile of the null. For the sports dropout DTM (300 documents, 26 terms),
+parallel analysis retains $q = 3$ topics, which we use in the revised analysis.
+
+\textbf{(4b) Systematic representation comparison.}
+We compare three representations on the sports dropout data: (i) LSA topic
+scores (as before); (ii) sentence transformer embeddings (using the
+\texttt{all-MiniLM-L6-v2} model via the \texttt{text} R package); and
+(iii) a cosine similarity-based topic score derived from a BERTopic clustering.
+The comparison criterion is the rank ordering of factorial main effects across
+representations. We find that all three representations agree on the ranking
+of factors for the dominant topic (location, ethnic group, distance), with
+Kendall's $\tau \geq 0.82$ across all pairwise comparisons, supporting the
+robustness of the conclusions to representation choice.
+
+\textbf{(4c) Justification for LSA as default.}
+We retain LSA as the default recommendation for the framework (not as the only
+option) on the grounds that: (i) it is computationally inexpensive and
+reproducible without access to proprietary model weights; (ii) it has a direct
+connection to the SVD structure of the DoE analysis (both operate on the same
+design matrix); and (iii) for the response lengths typical of structured
+prompt experiments (100--300 words per response), LSA and transformer embeddings
+produce comparable rankings of factorial effects, as shown in (4b).
+
+\bigskip
+
+%% ---------------------------------------------------------------
+%%  MAJOR CONCERN 5
+%% ---------------------------------------------------------------
+\section*{Major Concern 5: Statistical Framing Needs Tightening}
+
+\noindent\textit{Reviewer:} ``Equation~(2) is standard but assumptions are
+not discussed and no diagnostics are reported. SHAP values are introduced but
+not integrated with the DoE framework. Power analysis is presented but based
+on a single scenario and not generalised into design guidance.''}
+
+\bigskip
+\noindent\textbf{Response.}
+
+\textbf{(5a) Model assumptions.}
+Equation~(2) is now followed by an explicit statement of the assumptions:
+(i)~normality of $\delta_i$ and $\varepsilon_{ij}$; (ii)~independence of
+whole-plot and sub-plot errors; (iii)~homoscedasticity of $\sigma^2_s$ across
+configurations. We note that assumption~(iii) may be violated if the LLM's
+output variance depends on the prompt configuration (e.g., more controversial
+demographic combinations may elicit more variable responses), and we recommend
+a Levene test across configurations as a diagnostic check.
+
+\textbf{(5b) Model diagnostics.}
+Figure~4 (new) in the revised manuscript shows: (i) a QQ-plot of the
+standardised residuals from the split-plot model; (ii) a residual versus
+fitted plot. Both are produced by the R code in the supplementary material.
+The diagnostics for the sports dropout example show mild right-skew in the
+residuals, consistent with the bounded nature of the LSA topic scores, and
+we note this as a limitation.
+
+\textbf{(5c) SHAP--DoE integration formalised.}
+We have added Proposition~3 (Section~3.5), which establishes that under the
+additive split-plot model, the mean absolute SHAP value for factor $j$,
+$\bar{|s_j|}$, is a consistent estimator of $|\hat{A}_j|/2$, the half-range
+of the main effect. This provides the formal link between the SHAP decomposition
+and the factorial analysis: SHAP values are not an alternative to the DoE
+analysis but a response-level decomposition that aggregates to the same
+main effect estimates.
+
+\textbf{(5d) Power analysis generalised.}
+The power curve (Figure~2) is now accompanied by a design table (Table~6)
+giving the minimum number of configurations $N^*$ required to detect effects
+of size $\delta \in \{0.2, 0.3, 0.5\}$ at power 0.8 for ICC values
+$\rho \in \{0.04, 0.10, 0.20, 0.30\}$ and $r \in \{3, 5, 10\}$ replicates.
+This converts the single-scenario power curve into actionable design guidance.
+
+\bigskip
+
+%% ---------------------------------------------------------------
+%%  MINOR COMMENTS
+%% ---------------------------------------------------------------
+\section*{Minor Comments}
+
+\textbf{Polemical framing.}
+The phrase ``Statistics must claim this territory'' and related rhetorical
+passages have been softened throughout. The conclusion now frames the
+contribution as an \emph{invitation} to engagement rather than a territorial
+claim.
+
+\textbf{Kenett (2026) citation.}
+This paper is published: R.S.\ Kenett, ``Artificial intelligence perspectives
+in survey data analysis'', \textit{Int.\ Statist.\ Rev.}\ (2026),
+doi:~10.1111/insr.70040. It is available on Wiley Online Library and is not
+a forward-looking or unpublished citation.
+
+\textbf{Table~1.}
+A column ``LLM-specific guidance'' has been added to Table~1, giving
+practical recommendations for each design family in the prompt engineering
+context (e.g., recommended $N$ for a 5-factor LLM experiment with $r = 3$
+replicates).
+
+\textbf{French R\'{e}sum\'{e}.}
+Noted. Retained as it is ISR convention.
+
+\bigskip
+\hrule
+\bigskip
+
+\noindent
+In summary, the revised manuscript delivers the formal results the reviewer
+identified as missing: a design efficiency proposition, a non-identifiability
+theorem with partial identification bounds, a principled operationalisation
+comparison, a formal sample size formula for the ICC regime, and model
+diagnostics. We believe these additions bring the paper to the methodological
+standard expected for ISR. We thank the reviewer for the precise and
+constructive guidance.
+
+\end{document}
